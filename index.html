@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Terraria Master Roulette</title>
+<style>
+:root{color-scheme:dark;--bg:#101820;--panel:#1c2b36;--gold:#f3c969;--muted:#a9bac6;--line:#3b5261}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at top,#294353,#101820 55%);color:#f4f7f9;font-family:system-ui,"Noto Sans JP",sans-serif}
+main{max-width:850px;margin:auto;padding:24px 16px 60px}.hero{text-align:center;padding:24px 10px}
+h1{font-size:clamp(26px,6vw,42px);margin:0;color:var(--gold);letter-spacing:.04em}
+.sub{color:var(--muted);margin-top:8px}.panel{background:#1c2b36ed;border:1px solid var(--line);border-radius:18px;padding:20px;margin:16px 0;box-shadow:0 12px 35px #0004}
+h2{font-size:20px;margin:0 0 12px}.stage{color:var(--gold);font-size:12px;font-weight:700;letter-spacing:.12em}
+.wheel{min-height:125px;border:2px dashed #647b89;border-radius:14px;display:grid;place-items:center;text-align:center;padding:18px;margin:14px 0;background:#101b24}
+.result{font-size:clamp(24px,6vw,36px);font-weight:800;overflow-wrap:anywhere}.hint{font-size:13px;color:var(--muted);margin-top:8px}
+button{border:0;border-radius:12px;padding:13px 18px;font-weight:800;font-size:15px;cursor:pointer;background:var(--gold);color:#20252a}
+button:disabled{opacity:.4;cursor:not-allowed}.actions{display:flex;gap:10px;flex-wrap:wrap}.secondary{background:#304654;color:#fff}.wide{width:100%}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px}.slot{background:#14232d;border:1px solid var(--line);padding:12px;border-radius:12px}
+.slot b{display:block;color:var(--gold);font-size:12px;margin-bottom:5px}.slot span{overflow-wrap:anywhere}
+.notice{font-size:13px;color:#f5dca1;line-height:1.6}.small{font-size:12px;color:var(--muted);line-height:1.6}
+details{margin-top:12px}textarea{width:100%;min-height:110px;background:#0f1b23;color:#fff;border:1px solid var(--line);border-radius:10px;padding:10px;font:13px/1.5 monospace}
+label{display:block;margin:8px 0;color:var(--muted);font-size:13px}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
+</style>
+</head>
+<body>
+<main>
+<header class="hero">
+<div style="font-size:42px">🎰 ⚔️ 🪄</div>
+<h1>TERRARIA MASTER ROULETTE</h1>
+<div class="sub">MASTER MODE · RANDOM EQUIPMENT CHALLENGE</div>
+</header>
+<section class="panel">
+<div class="stage">STEP 01</div><h2>クラス抽選</h2>
+<div class="wheel"><div><div class="result" id="classResult">？？？</div><div class="hint">4クラスから運命のクラスを決定</div></div></div>
+<button class="wide" id="classBtn" onclick="drawClass()">クラスを抽選する</button>
+</section>
+<div id="dependent" hidden>
+<section class="panel"><div class="stage">STEP 02</div><h2>防具一式</h2>
+<div class="wheel"><div><div class="result" id="armorResult">未抽選</div><div class="hint" id="armorHint">クラス決定後に抽選</div></div></div>
+<button class="wide" id="armorBtn" disabled onclick="drawOne('armor')">防具を抽選する</button></section>
+<section class="panel"><div class="stage">STEP 03</div><h2 id="weaponTitle">武器</h2>
+<div class="wheel"><div><div class="result" id="weaponResult">未抽選</div><div class="hint">選択クラスの武器プールから抽選</div></div></div>
+<button class="wide" id="weaponBtn" disabled onclick="drawOne('weapon')">武器を抽選する</button></section>
+<div id="ammoPanel" class="panel" hidden><div class="stage">BONUS</div><h2>弾薬抽選</h2><div class="wheel"><div class="result" id="ammoResult">未抽選</div></div><button class="wide" onclick="drawOne('ammo')">弾薬を抽選する</button></div>
+<div id="whipPanel" class="panel" hidden><div class="stage">BONUS 01</div><h2>ムチ抽選</h2><div class="wheel"><div class="result" id="whipResult">未抽選</div></div><button class="wide" onclick="drawOne('whip')">ムチを抽選する</button></div>
+<div id="minionPanel" class="panel" hidden><div class="stage">BONUS 02</div><h2>ミニオン抽選</h2><div class="wheel"><div class="result" id="minionResult">未抽選</div></div><button class="wide" onclick="drawOne('minion')">ミニオンを抽選する</button></div>
+<section class="panel"><div class="stage">STEP 04</div><h2>アクセサリー抽選（3個）</h2><div class="wheel"><div class="result" id="accessoryResult">未抽選</div><div class="hint">重複なしで3個選出</div></div><button class="wide" id="accessoryBtn" onclick="drawAccessories()">アクセサリーを3個抽選する</button></section>
+<section class="panel"><div class="stage">STEP 05</div><h2>マウント抽選</h2><div class="wheel"><div class="result" id="mountResult">未抽選</div></div><button class="wide" id="mountBtn" onclick="drawOne('mount')">マウントを抽選する</button></section>
+<section class="panel"><h2>今回の抽選結果</h2><div class="grid" id="summary"><div class="small">抽選結果はここに表示されるよ。</div></div><div class="actions" style="margin-top:14px"><button class="secondary" onclick="copyResults()">結果をコピー</button><button class="secondary" onclick="resetAll()">最初からやり直す</button></div></section>
+</div>
+<section class="panel">
+<h2>データについて</h2>
+<p class="notice">このファイルは抽選画面・抽選ロジックの土台です。現在、公式Wikiの全アイテムを照合した完全データセットはまだ組み込まれていません。未収録のアイテムがある状態で「全アイテム対応」とは表示しません。</p>
+<p class="small">下のデータ欄は、検証済みアイテムデータを後から追加するための編集領域です。空のカテゴリは抽選できません。</p>
+<details><summary>アイテムデータを編集（JSON）</summary>
+<label>クラス別防具・武器、共通防具、共通武器、弾薬、ムチ、ミニオン、アクセサリー、マウント</label>
+<textarea id="dataEditor" spellcheck="false"></textarea>
+<div class="actions"><button onclick="loadData()">データを読み込む</button><button class="secondary" onclick="resetData()">初期データに戻す</button></div>
+</details>
+</section>
+<footer>Fan-made randomizer · Terraria is a trademark of Re-Logic</footer>
+</main>
+<script>
+const base={
+classes:["近接","魔法","遠距離","召喚"],
+armor:{common:[],近接:[],魔法:[],遠距離:[],召喚:[]},
+weapons:{common:["銅の剣"],近接:[],魔法:[],遠距離:[],召喚:[]},
+ammo:[],whip:[],minion:[],accessories:[],mounts:[]
+};
+let data=structuredClone(base), chosenClass=null, results={};
+const $=id=>document.getElementById(id);
+function safeList(a){return Array.isArray(a)?a.filter(x=>typeof x==="string"&&x.trim()):[]}
+function pool(key){if(key==="armor"||key==="weapon")return [...safeList(data[key].common),...safeList(data[key][chosenClass])];return safeList(data[key])}
+function randomPick(a){return a[Math.floor(Math.random()*a.length)]}
+function spinText(el,value){el.textContent="抽選中…";let n=0;const t=setInterval(()=>{el.textContent=randomPick(["⚔️","✨","🎲","🎯"]) ;if(++n>9){clearInterval(t);el.textContent=value}},75)}
+function drawClass(){chosenClass=randomPick(data.classes);results={クラス:chosenClass};$("classResult").textContent=chosenClass;$("dependent").hidden=false;
+$("ammoPanel").hidden=chosenClass!=="遠距離";$("whipPanel").hidden=chosenClass!=="召喚";$("minionPanel").hidden=chosenClass!=="召喚";
+$("weaponTitle").textContent=chosenClass==="召喚"?"召喚武器（補助枠）":"武器";
+["armor","weapon"].forEach(k=>{$(k+"Btn").disabled=false;$(k+"Result").textContent="未抽選"});
+["ammo","whip","minion","accessoryResult","mountResult"].forEach(id=>{if($(id))$(id).textContent="未抽選"});
+$("armorHint").textContent="クラス専用＋共通防具から抽選";updateSummary()}
+function drawOne(key){const a=pool(key);if(!a.length){alert("このカテゴリのデータは未登録です。データ欄から追加してください。");return}
+const value=randomPick(a);const labels={armor:"防具一式",weapon:"武器",ammo:"弾薬",whip:"ムチ",minion:"ミニオン",mount:"マウント"};
+results[labels[key]]=value;spinText($(key+"Result"),value);updateSummary()}
+function drawAccessories(){const a=pool("accessories");if(a.length<3){alert("アクセサリーの検証済みデータが3種類未満です。データ欄から追加してください。");return}
+const bag=[...a],out=[];for(let i=0;i<3;i++){const j=Math.floor(Math.random()*bag.length);out.push(bag.splice(j,1)[0])}
+results["アクセサリー"]=out;spinText($("accessoryResult"),out.join("／"));updateSummary()}
+function updateSummary(){$("summary").innerHTML="";Object.entries(results).forEach(([k,v])=>{const d=document.createElement("div");d.className="slot";const b=document.createElement("b");b.textContent=k;const s=document.createElement("span");s.textContent=Array.isArray(v)?v.join("、"):v;d.append(b,s);$("summary").append(d)})}
+function copyResults(){const txt=Object.entries(results).map(([k,v])=>k+"："+(Array.isArray(v)?v.join("、"):v)).join("\n");if(!txt){alert("まだ抽選結果がありません");return}navigator.clipboard.writeText(txt).then(()=>alert("抽選結果をコピーしたよ！")).catch(()=>alert(txt))}
+function resetAll(){chosenClass=null;results={};$("dependent").hidden=true;$("classResult").textContent="？？？";$("summary").innerHTML='<div class="small">抽選結果はここに表示されるよ。</div>'}
+function loadData(){try{const d=JSON.parse($("dataEditor").value);data={...structuredClone(base),...d};data.armor={...base.armor,...(d.armor||{})};data.weapons={...base.weapons,...(d.weapons||{})};alert("データを読み込んだよ！")}catch(e){alert("JSONの形式を確認してね。")}}
+function resetData(){data=structuredClone(base);$("dataEditor").value=JSON.stringify(base,null,2)}
+$("dataEditor").value=JSON.stringify(base,null,2);
+</script>
+</body></html>
